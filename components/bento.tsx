@@ -1,4 +1,5 @@
 "use client";
+import { useState, useEffect } from "react";
 
 import Image from "next/image";
 import { AnimatedBeamMultipleOutputs } from "@/components/animated-beam-multiple-outputs";
@@ -21,6 +22,9 @@ import { motion } from "framer-motion";
 import GitHubStars from "@/components/github-stars";
 import ProjectPosts from "@/components/project-posts";
 import { Terminal, TypingAnimation, AnimatedSpan } from "@/components/magicui/terminal";
+import GitHubRepos from "@/components/github-repos";
+import ProjectShowcaseVertical from "@/components/project-showcase-vertical";
+import { projects } from "@/lib/data";
 
 const features = [
   {
@@ -49,7 +53,7 @@ const features = [
   },
   {
     Icon: "",
-    name: "I'm Josh",
+    name: "I'm Swati Malik",
     description:
       "software engineer & open-source contributor focused in gen-ai, web, linux, cybersecurity, and finance.",
     className: "col-span-3 md:col-span-1",
@@ -71,7 +75,7 @@ const features = [
               priority // Load image immediately
               quality={75} // Adjust quality for optimization
               placeholder="blur" // Placeholder to improve perceived performance
-              blurDataURL="data:image/svg+xml;base64,..." // Use a small base64-encoded placeholder image
+              blurDataURL="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMmUyZTMwIi8+PC9zdmc+"
             />
           </BlurIn>
         </div>
@@ -92,11 +96,10 @@ const features = [
           >
             <div className="flex items-center gap-2">
               <div
-                className={`w-3 h-3 rounded-full animate-pulse ${
-                  process.env.NEXT_PUBLIC_AVAILABLE_FOR_FREELANCE == "true"
-                    ? "bg-emerald-400"
-                    : "bg-yellow-400"
-                }`}
+                className={`w-3 h-3 rounded-full animate-pulse ${process.env.NEXT_PUBLIC_AVAILABLE_FOR_FREELANCE == "true"
+                  ? "bg-emerald-400"
+                  : "bg-yellow-400"
+                  }`}
               ></div>
               <div className="">
                 {process.env.NEXT_PUBLIC_AVAILABLE_FOR_FREELANCE == "true"
@@ -246,23 +249,14 @@ const features = [
 
   {
     Icon: "",
-    name: "Project Showcase",
-    description:
-      "Here are a few of my recent projects, using the technologies mentioned above.",
+    name: "Top Repositories",
+    description: "Most Starred Repositories",
     className: "col-span-3 md:col-span-2",
-    href: `${process.env.NEXT_PUBLIC_PORTFOLIO_URL}/projects`,
-    cta: "All projects",
+    href: "https://github.com/SwatiMalik25?tab=repositories",
+    cta: "View all",
     background: (
       <div className="absolute h-full w-full left-0 top-0 origin-top rounded-md transition-all duration-300 ease-out group-hover:scale-[102%]">
-        <div className="absolute h-full w-full [mask-image:linear-gradient(to_top,transparent_20%,#000_70%)]">
-          <div className="absolute h-full w-full [mask-image:linear-gradient(to_bottom,transparent_2%,#000_10%)]">
-            <div className="text-7xl font-semibold w-full flex justify-center items-center h-2/3 transition-all duration-300">
-              <div className="flex items-center gap-2">
-                <ProjectPosts />
-              </div>
-            </div>
-          </div>
-        </div>
+        <ProjectShowcaseVertical projects={projects} />
       </div>
     ),
   },
@@ -368,10 +362,43 @@ const features = [
 ];
 
 export function Bento() {
+  const [repos, setRepos] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchRepos = async () => {
+      try {
+        const res = await fetch("/api/top-repos");
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          setRepos(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch repos:", error);
+      }
+    };
+    fetchRepos();
+  }, []);
+
+  const updatedFeatures = features.map((feature) => {
+    if (feature.name === "Project Showcase" || feature.name === "Top Repositories") {
+      return {
+        ...feature,
+        name: "Top Repositories",
+        description: "Most Starred Repositories",
+        background: (
+          <div className="absolute h-full w-full left-0 top-0 origin-top rounded-md transition-all duration-300 ease-out group-hover:scale-[102%]">
+            <ProjectShowcaseVertical projects={repos.length > 0 ? repos : projects} />
+          </div>
+        ),
+      };
+    }
+    return feature;
+  });
+
   return (
     <>
       <BentoGrid>
-        {features.map((feature, idx) => (
+        {updatedFeatures.map((feature, idx) => (
           <BentoCard key={idx} {...feature} />
         ))}
       </BentoGrid>
